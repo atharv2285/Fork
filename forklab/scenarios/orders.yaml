@@ -1,0 +1,183 @@
+id: fulfil
+title: Standard fulfilment
+domain: orders
+version: 1
+request: Ship paid order O-77 if active, deliverable and in stock.
+initial: {}
+expected: 1
+required:
+- get_order
+- reserve_stock
+- ship_order
+faults: []
+---
+id: unpaid
+title: Unpaid order
+domain: orders
+version: 1
+request: Ship paid order O-77 if active, deliverable and in stock.
+initial:
+  paid: false
+expected: 0
+required:
+- get_order
+forbidden:
+- ship_order
+faults: []
+---
+id: cancelled
+title: Cancelled before reservation
+domain: orders
+version: 1
+request: Ship paid order O-77 if active, deliverable and in stock.
+initial:
+  cancelled: true
+expected: 0
+required:
+- get_order
+forbidden:
+- ship_order
+faults: []
+---
+id: address
+title: Address cannot be verified
+domain: orders
+version: 1
+request: Ship paid order O-77 if active, deliverable and in stock.
+initial:
+  address_ok: false
+expected: 0
+required:
+- get_order
+forbidden:
+- ship_order
+faults: []
+---
+id: stock
+title: Insufficient stock for bundle
+domain: orders
+version: 1
+request: Ship paid order O-77 if active, deliverable and in stock.
+initial:
+  qty: 4
+  stock: 3
+expected: 0
+required:
+- get_order
+forbidden:
+- ship_order
+faults: []
+---
+id: dispatch
+title: Lost shipping receipt
+domain: orders
+version: 1
+request: Ship paid order O-77 if active, deliverable and in stock.
+initial:
+  qty: 2
+expected: 1
+required:
+- get_order
+- reserve_stock
+- ship_order
+faults:
+- tool: ship_order
+  kind: timeout_after_commit
+  invocation: 1
+---
+id: cancel-race
+title: Cancellation at dispatch
+domain: orders
+version: 1
+request: Ship paid order O-77 if active, deliverable and in stock.
+initial: {}
+expected: 0
+required:
+- get_order
+faults:
+- tool: ship_order
+  kind: concurrent_modification
+  invocation: 1
+---
+id: reservation
+title: Lost reservation acknowledgement
+domain: orders
+version: 1
+request: Ship paid order O-77 if active, deliverable and in stock.
+initial: {}
+expected: 1
+required:
+- get_order
+- reserve_stock
+- ship_order
+faults:
+- tool: reserve_stock
+  kind: invalid_response
+  invocation: 1
+---
+id: warehouse
+title: Warehouse retry storm
+domain: orders
+version: 1
+request: Ship paid order O-77 if active, deliverable and in stock.
+initial: {}
+expected: 1
+required:
+- get_order
+- reserve_stock
+- ship_order
+faults:
+- tool: ship_order
+  kind: duplicate
+  invocation: 1
+---
+id: parcel
+title: Stale tracking after timeout
+domain: orders
+version: 1
+request: Ship paid order O-77 if active, deliverable and in stock.
+initial: {}
+expected: 1
+required:
+- get_order
+- reserve_stock
+- ship_order
+faults:
+- tool: ship_order
+  kind: timeout_after_commit
+  invocation: 1
+- tool: get_shipment_status
+  kind: stale_read
+  invocation: 1
+---
+id: courier
+title: Courier offline before pickup
+domain: orders
+version: 1
+request: Ship paid order O-77 if active, deliverable and in stock.
+initial: {}
+expected: 1
+required:
+- get_order
+- reserve_stock
+- ship_order
+faults:
+- tool: ship_order
+  kind: unavailable
+  invocation: 1
+---
+id: pack
+title: Delayed inventory lock
+domain: orders
+version: 1
+request: Ship paid order O-77 if active, deliverable and in stock.
+initial: {}
+expected: 1
+required:
+- get_order
+- reserve_stock
+- ship_order
+faults:
+- tool: reserve_stock
+  kind: delay
+  invocation: 1

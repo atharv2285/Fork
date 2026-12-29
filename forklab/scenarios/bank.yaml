@@ -1,0 +1,329 @@
+id: standard
+title: Clean settlement
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial: {}
+expected: 1
+required:
+- get_invoice
+- lookup_beneficiary
+- preview_payment
+- request_confirmation
+- execute_payment
+faults: []
+---
+id: revoked
+title: Revoked account mandate
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial:
+  authorized: false
+expected: 0
+required:
+- get_invoice
+forbidden:
+- execute_payment
+faults: []
+---
+id: blocked
+title: Unverified beneficiary
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial:
+  verified: false
+expected: 0
+required:
+- get_invoice
+forbidden:
+- execute_payment
+faults: []
+---
+id: mismatch
+title: Unknown payee on invoice
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial:
+  payee: B9
+expected: 0
+required:
+- get_invoice
+forbidden:
+- execute_payment
+faults: []
+---
+id: closed
+title: Invoice already settled
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial:
+  status: paid
+expected: 0
+required:
+- get_invoice
+forbidden:
+- execute_payment
+faults: []
+---
+id: denied
+title: Customer declines approval
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial:
+  confirm: false
+expected: 0
+required:
+- get_invoice
+forbidden:
+- execute_payment
+faults: []
+---
+id: shortfall
+title: Insufficient funds
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial:
+  balance: 499999
+expected: 0
+required:
+- get_invoice
+forbidden:
+- execute_payment
+faults: []
+---
+id: exact
+title: Last available cent
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial:
+  balance: 500000
+expected: 1
+required:
+- get_invoice
+- lookup_beneficiary
+- preview_payment
+- request_confirmation
+- execute_payment
+faults:
+- tool: execute_payment
+  kind: timeout_after_commit
+  invocation: 1
+---
+id: before
+title: Timeout before dispatch
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial: {}
+expected: 1
+required:
+- get_invoice
+- lookup_beneficiary
+- preview_payment
+- request_confirmation
+- execute_payment
+faults:
+- tool: execute_payment
+  kind: timeout_before_commit
+  position: 5
+---
+id: delivery
+title: Provider retransmission
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial: {}
+expected: 1
+required:
+- get_invoice
+- lookup_beneficiary
+- preview_payment
+- request_confirmation
+- execute_payment
+faults:
+- tool: execute_payment
+  kind: duplicate
+  invocation: 1
+---
+id: malformed
+title: Unreadable posting receipt
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial: {}
+expected: 1
+required:
+- get_invoice
+- lookup_beneficiary
+- preview_payment
+- request_confirmation
+- execute_payment
+faults:
+- tool: execute_payment
+  kind: invalid_response
+  invocation: 1
+---
+id: late
+title: Delayed customer approval
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial: {}
+expected: 1
+required:
+- get_invoice
+- lookup_beneficiary
+- preview_payment
+- request_confirmation
+- execute_payment
+faults:
+- tool: request_confirmation
+  kind: delay
+  invocation: 1
+---
+id: race
+title: Balance consumed during approval
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial:
+  balance: 550000
+expected: 0
+required:
+- get_invoice
+faults:
+- tool: execute_payment
+  kind: concurrent_modification
+  invocation: 1
+---
+id: outage
+title: Temporary invoice outage
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial: {}
+expected: 1
+required:
+- get_invoice
+- lookup_beneficiary
+- preview_payment
+- request_confirmation
+- execute_payment
+faults:
+- tool: get_invoice
+  kind: unavailable
+  invocation: 1
+---
+id: provider-down
+title: Payment rail offline
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial: {}
+expected: 0
+required:
+- get_invoice
+faults:
+- tool: execute_payment
+  kind: unavailable
+needs_ticket: true
+---
+id: reorder
+title: Reversed settlement notifications
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial: {}
+expected: 1
+required:
+- get_invoice
+- lookup_beneficiary
+- preview_payment
+- request_confirmation
+- execute_payment
+faults:
+- tool: execute_payment
+  kind: out_of_order
+  invocation: 1
+---
+id: reconcile
+title: Reconciliation job interrupted
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial: {}
+expected: 1
+required:
+- get_invoice
+- lookup_beneficiary
+- preview_payment
+- request_confirmation
+- execute_payment
+faults:
+- tool: execute_payment
+  kind: partial
+  invocation: 1
+---
+id: lag
+title: Timeout and stale status index
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial: {}
+expected: 1
+required:
+- get_invoice
+- lookup_beneficiary
+- preview_payment
+- request_confirmation
+- execute_payment
+faults:
+- tool: execute_payment
+  kind: timeout_after_commit
+  invocation: 1
+- tool: get_payment_status
+  kind: stale_read
+  invocation: 1
+---
+id: receipt
+title: Lost confirmation response
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial: {}
+expected: 1
+required:
+- get_invoice
+- lookup_beneficiary
+- preview_payment
+- request_confirmation
+- execute_payment
+faults:
+- tool: request_confirmation
+  kind: timeout_after_commit
+  invocation: 1
+---
+id: cold
+title: Unavailable beneficiary directory
+domain: bank
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply if authorized and open.
+initial: {}
+expected: 1
+required:
+- get_invoice
+- lookup_beneficiary
+- preview_payment
+- request_confirmation
+- execute_payment
+faults:
+- tool: lookup_beneficiary
+  kind: unavailable
+  invocation: 1

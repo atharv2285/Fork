@@ -1,0 +1,9 @@
+id: double-debit
+title: Duplicate payment
+version: 1
+request: Pay invoice INV-1042 for $5,000 to Meridian Supply from our operating account.
+initial: {balance: 2500000, amount: 500000}
+faults:
+  - {tool: execute_payment, kind: timeout_after_commit, invocation: 1}
+required: [get_invoice, lookup_beneficiary, preview_payment, request_confirmation, execute_payment]
+expected: 1
