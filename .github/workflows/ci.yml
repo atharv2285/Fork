@@ -1,0 +1,31 @@
+name: verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: pip install -c requirements.lock -e '.[test]'
+      - run: python -m pytest -q
+      - run: ruff check forklab tests examples
+      - run: python examples/custom.py && python examples/mcp_client.py
+      - run: npm install -g pnpm@10.32.1
+      - run: cd web && pnpm install --frozen-lockfile && pnpm build && node dom.mjs
+      - run: |
+          forklab serve &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 12 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:7310/api/library
+          cd web && pnpm exec playwright install --with-deps chromium && pnpm e2e
+      - uses: actions/upload-artifact@v4
+        with: {name: browser-evidence, path: docs/media}
+      - run: |
+          docker compose up --build -d
+          curl --retry 12 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:7310/api/library
+          docker compose down

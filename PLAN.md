@@ -2,10 +2,11 @@
 
 - [x] Check prior art, official interfaces and local toolchain.
 - [x] Prove a synthetic $5,000 duplicate, replay, isolated repair and runnable export.
-- [ ] Generalize environment, adapters, fault schedules, evaluation, trials and investigation.
-- [ ] Connect a local web debugger and CLI, then expand scenarios.
-- [ ] Exercise fresh install, quality gates, browser flows and record evidence.
-- [ ] Document decisions, evidence, limits, teaching guide and handoff.
+- [x] Generalize environment, adapters, fault schedules, evaluation, trials and investigation.
+- [x] Connect a local web debugger and CLI, then expand scenarios.
+- [x] Verify fresh Python installation, pytest, lint, strict frontend build, scripted replay, MCP and in-process React/API tests.
+- [ ] Verify Docker startup, Chromium screenshots and video, PostgreSQL and optional model calls.
+- [x] Document decisions, evidence, limits, teaching guide and handoff.
 
 ## Decisions at kickoff
 

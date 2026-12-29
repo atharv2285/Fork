@@ -1,0 +1,7 @@
+services:
+  fork:
+    build: .
+    ports: ["127.0.0.1:7310:7310"]
+    volumes: ["data:/data"]
+volumes:
+  data: {}
