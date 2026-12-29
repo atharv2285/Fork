@@ -775,3 +775,7 @@ select {
     font-size: 13px;
   }
 }
+@media (max-width: 580px) {
+  .replayTitle { display: none; }
+  header a { padding: 4px; }
+}

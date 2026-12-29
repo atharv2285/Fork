@@ -30,6 +30,7 @@ function Replay() {
   const [branch, setBranch] = useState(1);
   const [idx, setIndex] = useState(0);
   const [playing, play] = useState(false);
+  const [paused, pause] = useState(false);
   const [pane, switchPane] = useState("Graph");
   const [event, setEvent] = useState(records[0][0].checkpoints[5]);
   const runs = records[scenario];
@@ -37,6 +38,7 @@ function Replay() {
     child = runs[branch],
     active = runs[idx];
   function go(n: number) {
+    pause(false);
     const s = n >= 3 ? 1 : 0,
       b = n === 4 ? 2 : 1,
       i = n >= 2 ? b : 0;
@@ -64,6 +66,7 @@ function Replay() {
   }, [stage, playing]);
   function select(r: Run, id: number) {
     play(false);
+    pause(false);
     setIndex(runs.indexOf(r));
     setEvent(id);
   }
@@ -97,7 +100,9 @@ function Replay() {
           />
           Fork
         </div>
-        <strong>Trace replay</strong>
+        <strong className="replayTitle">Trace replay</strong>
+        <a href="https://atharv2285.github.io/Fork/watch.html">Watch demo</a>
+        <a href="https://github.com/atharv2285/Fork">GitHub</a>
         <span className="push mode">
           <i />
           Recorded · Scripted
@@ -105,12 +110,13 @@ function Replay() {
         <button
           className="primary"
           onClick={() => {
-            if (!playing && stage === 4) go(0);
+            if (!playing && !paused) go(0);
+            pause(playing);
             play(!playing);
           }}
         >
           {playing ? <Pause /> : <Play />}
-          {playing ? "Pause" : "Play tour"}
+          {playing ? "Pause" : paused ? "Resume" : "Play tour"}
         </button>
       </header>
       <div className="mobile">

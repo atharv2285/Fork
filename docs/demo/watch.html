@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fork · Debugging a duplicate payment</title>
+<style>
+body{background:#101217;color:#eef1f5;font:16px/1.5 system-ui;margin:0 auto;padding:3vh 5vw;max-width:1100px}
+nav{display:flex;justify-content:space-between}a{color:#72e5bd}h1{font-size:clamp(23px,4vw,38px);margin:3vh 0 1vh;letter-spacing:-.035em}
+video{width:100%;max-height:70vh;display:block;background:#090b0e;border-radius:10px}p{color:#bbc3d0}
+</style>
+<nav><a href="./">← Explore the trace</a><a href="https://github.com/atharv2285/Fork">GitHub ↗</a></nav>
+<h1>How did one $5,000 invoice move $10,000?</h1>
+<video controls playsinline preload="metadata" poster="debugger.png" src="demo.mp4" aria-label="Captioned recording of the Fork debugger"></video>
+<p>The simulated bank commits a payment before the agent sees a timeout. A blind retry sends another $5,000. Replaying both attempts with the same idempotency key leaves a single transfer. Fork exports the failure as a pytest regression test.</p>
+</html>

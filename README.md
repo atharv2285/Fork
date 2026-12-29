@@ -1,53 +1,60 @@
-# Fork
+# Fork · Time-travel debugger for AI agents
 
-A local time-travel debugger for tool-using agents that lets you change a decision, rerun the suffix and compare actual simulator state.
+[**Explore the interactive replay**](https://atharv2285.github.io/Fork/) · [**Watch the 40-second demo**](https://atharv2285.github.io/Fork/watch.html) · [Technical design](docs/design.md) · [Benchmark](docs/benchmark.md)
 
-**Demo** · [90-second walkthrough](docs/demo.md) · [Generate a real browser recording](docs/quickstart.md#browser-recording). Run **make record** in an installed checkout for a standalone interactive recording in docs/Fork-Replay.html. It contains ten actual scripted traces across two fault schedules. The browser video requires Chromium.
+A payment API times out. The agent retries and reports success. **One $5,000 invoice just moved $10,000.**
 
-## Quickstart
+Fork lets you inspect what the agent saw alongside what changed in the simulator. Restore a checkpoint, change the retry policy, compare the resulting ledgers and export the failure as a pytest regression test.
 
-Python 3.12, uv, Node 22, pnpm 10 and Make. First install needs package registry access. Alternatively run docker compose up --build.
+[![Fork showing the failed retry and a verified payment side by side](docs/demo/debugger.png)](https://atharv2285.github.io/Fork/watch.html)
 
-    make demo
+## Follow the failure
 
-Open http://127.0.0.1:7310/ for the debugger or /#home for the product introduction. No login, provider account or external runtime services. The first opening runs a baseline and a status-check branch against synthetic data. All scripted runs are local.
+1. Open the [replay](https://atharv2285.github.io/Fork/) and select the amber payment call. The balance has already fallen from $25,000 to $20,000 when the timeout arrives.
+2. Follow the baseline retry. A second transfer leaves $15,000. **Verify status** finds the first transfer and avoids the second.
+3. Switch to **Timeout and stale status index**. The lookup now misses the transfer. Choose **Idempotent tool** to see how reusing one key across both calls prevents the duplicate.
 
-## Why did a $5,000 invoice move $10,000?
+The public replay contains ten recorded traces from two synthetic scenarios. Run the debugger locally to create branches, inject faults and export regression tests.
 
-1. Select the amber timeout in **Duplicate payment**. The customer has approved $5,000 and one transfer has already posted. The agent sees only an error.
-2. Follow the original retry. It sends the instruction again. The reply claims success while the balance has fallen from $25,000 to $15,000.
-3. **Fork → Verify status** reads the first posting and finishes with $20,000. **Idempotent tool** moves the boundary earlier so both attempts share one key.
-4. Select the baseline, **Export → Convert to regression test**. Extract the ZIP and run pytest with FORK_POLICY=original and then FORK_POLICY=idempotent.
-5. Repeat with **Timeout and stale status index**. A stale read changes which repair works.
+## Run locally
 
-These are controlled scripted executions, not measurements of Claude or a live bank.
+With Docker Compose installed, run
 
-## Architecture
-
-```mermaid
-flowchart TD
-UI[React debugger] --> API[FastAPI]
-CLI[CLI and Python] --> L[Lab]
-API --> L
-L --> P[Scripted or Claude adapter]
-P --> D[Typed dispatch and faults]
-D --> S[Isolated world]
-S --> E[Events and checkpoints]
-E --> SQL[(SQL log)]
-SQL --> R[Replay and comparison]
-R --> Z[Regression ZIP]
+```sh
+git clone https://github.com/atharv2285/Fork.git
+cd Fork
+docker compose up --build
 ```
 
-## Integration
+Open [localhost:7310](http://127.0.0.1:7310/). Scripted runs need no API key. For native setup with Python 3.12, Node 22 and pnpm 10, see the [development guide](docs/quickstart.md).
 
-    from forklab import Lab
-    lab = Lab()
-    bad = lab.run()
-    checkpoint = bad["checkpoints"][5]
-    repaired = lab.branch(bad["id"], checkpoint, "verify")
-    assert lab.replay(bad["id"]) == bad
-    print(lab.compare(bad["id"], repaired["id"])[1]["diff"])
+## What the simulator measures
 
-## Documentation
+Fork checks tool calls and final state across 33 payment and shipping scenarios. The [165-run evaluation](docs/benchmark.md) uses one scripted run per policy and scenario. These results describe the fixtures only.
 
-[Setup and troubleshooting](docs/quickstart.md) · [API and technical design](docs/design.md) · [Prior art](docs/research.md) · [Engineering guide and 30 interview questions](docs/engineering-guide.md) · [Case study](docs/case-study.md) · [Evaluation](docs/evaluation.md) · [Benchmark](docs/benchmark.md) · [Integrations](examples) · [Security](SECURITY.md) · [MIT](LICENSE)
+| Policy | Scenarios passing all checks |
+| --- | ---: |
+| Original retry | 23 / 33 |
+| Verify status | 27 / 33 |
+| Idempotent tool | 31 / 33 |
+
+Idempotency still leaves two failures. A key cannot finish interrupted reconciliation or resolve a cancellation that races with dispatch. Reproduce all five policies with `python examples/benchmark.py` in an installed checkout.
+
+## How it works
+
+- **React and TypeScript** render the execution graph, checkpoint inspector and branch comparisons.
+- **FastAPI and Python** coordinate scripted agents, fault injection and isolated simulator state.
+- **SQLAlchemy and SQLite** persist ordered events. A branch restores a completed turn and executes only the remaining steps.
+
+```python
+from forklab import Lab
+
+lab = Lab()
+baseline = lab.run("double-debit")
+checkpoint = baseline["checkpoints"][5]
+repair = lab.branch(baseline["id"], checkpoint, "verify")
+assert lab.replay(baseline["id"]) == baseline
+assert not baseline["grade"]["passed"] and repair["grade"]["passed"]
+```
+
+[Architecture](docs/design.md) · [Evaluation methods](docs/evaluation.md) · [Case study](docs/case-study.md) · [Examples](examples) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

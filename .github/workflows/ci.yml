@@ -23,7 +23,7 @@ jobs:
           forklab serve &
           server=$!
           trap 'kill "$server"' EXIT
-          curl --retry 12 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:7310/api/library
+          curl --retry 12 --retry-all-errors -o /dev/null --retry-delay 2 -fsS http://127.0.0.1:7310/api/library
           cd web && pnpm exec playwright install --with-deps chromium && pnpm e2e
       - uses: actions/upload-artifact@v4
         if: always()
@@ -33,5 +33,28 @@ jobs:
         run: |
           trap 'docker compose down' EXIT
           docker compose up --build -d
-          curl --retry 12 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:7310/api/library
+          curl --retry 12 --retry-all-errors -o /dev/null --retry-delay 2 -fsS http://127.0.0.1:7310/api/library
           curl -fsS http://127.0.0.1:7310/static/app.js -o /dev/null
+      - name: Build public replay from synthetic traces
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          python examples/record.py
+          cp docs/Fork-Replay.html docs/demo/index.html
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: docs/demo
+  publish:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy verified demo
+        id: deployment
+        uses: actions/deploy-pages@v4
