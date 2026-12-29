@@ -34,3 +34,15 @@ Inspect docs/media/debugger.png, compare.png, mobile.png and walkthrough.webm. T
 - No provider access? Scripted runs work offline once installed. Live runs require ANTHROPIC_API_KEY in the shell. Do not paste it into a scenario.
 - If a test ZIP cannot import forklab, activate the same Python environment used for the installation.
 - For a clean reset, start with a new database path. Keep existing databases for reproducibility.
+
+## Public demo
+
+[Explore the recorded traces](https://fork-agent-debugger.vercel.app/) or [watch the captioned walkthrough](https://fork-agent-debugger.vercel.app/watch.html). To build the same static site after installing the development dependencies, run these commands from the repository root.
+
+    make record
+    mkdir -p build/demo
+    cp docs/demo/* build/demo/
+    cp docs/Fork-Replay.html build/demo/index.html
+    python -m http.server 8080 --bind 127.0.0.1 --directory build/demo
+
+The verification workflow packages these four files as the public-demo artifact. Deploy only this directory to a static host. Keep the local API, database and environment files on your machine.

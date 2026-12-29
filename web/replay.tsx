@@ -101,7 +101,7 @@ function Replay() {
           Fork
         </div>
         <strong className="replayTitle">Trace replay</strong>
-        <a href="https://atharv2285.github.io/Fork/watch.html">Watch demo</a>
+        <a href="https://fork-agent-debugger.vercel.app/watch.html">Watch demo</a>
         <a href="https://github.com/atharv2285/Fork">GitHub</a>
         <span className="push mode">
           <i />

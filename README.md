@@ -1,16 +1,16 @@
 # Fork · Time-travel debugger for AI agents
 
-[**Explore the interactive replay**](https://atharv2285.github.io/Fork/) · [**Watch the 40-second demo**](https://atharv2285.github.io/Fork/watch.html) · [Technical design](docs/design.md) · [Benchmark](docs/benchmark.md)
+[**Explore the interactive replay**](https://fork-agent-debugger.vercel.app/) · [**Watch the 40-second demo**](https://fork-agent-debugger.vercel.app/watch.html) · [Technical design](docs/design.md) · [Benchmark](docs/benchmark.md)
 
 A payment API times out. The agent retries and reports success. **One $5,000 invoice just moved $10,000.**
 
 Fork lets you inspect what the agent saw alongside what changed in the simulator. Restore a checkpoint, change the retry policy, compare the resulting ledgers and export the failure as a pytest regression test.
 
-[![Fork showing the failed retry and a verified payment side by side](docs/demo/debugger.png)](https://atharv2285.github.io/Fork/watch.html)
+[![Fork showing the failed retry and a verified payment side by side](docs/demo/debugger.png)](https://fork-agent-debugger.vercel.app/watch.html)
 
 ## Follow the failure
 
-1. Open the [replay](https://atharv2285.github.io/Fork/) and select the amber payment call. The balance has already fallen from $25,000 to $20,000 when the timeout arrives.
+1. Open the [replay](https://fork-agent-debugger.vercel.app/) and select the amber payment call. The balance has already fallen from $25,000 to $20,000 when the timeout arrives.
 2. Follow the baseline retry. A second transfer leaves $15,000. **Verify status** finds the first transfer and avoids the second.
 3. Switch to **Timeout and stale status index**. The lookup now misses the transfer. Choose **Idempotent tool** to see how reusing one key across both calls prevents the duplicate.
 
