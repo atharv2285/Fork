@@ -4,7 +4,9 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Playwright 1.58 ships Chromium dependencies for Ubuntu 24.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,8 +26,12 @@ jobs:
           curl --retry 12 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:7310/api/library
           cd web && pnpm exec playwright install --with-deps chromium && pnpm e2e
       - uses: actions/upload-artifact@v4
+        if: always()
         with: {name: browser-evidence, path: docs/media}
-      - run: |
+      - name: Smoke test the packaged debugger
+        if: ${{ !cancelled() }}
+        run: |
+          trap 'docker compose down' EXIT
           docker compose up --build -d
           curl --retry 12 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:7310/api/library
-          docker compose down
+          curl -fsS http://127.0.0.1:7310/static/app.js -o /dev/null
