@@ -1,15 +1,108 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fork · Debugging a duplicate payment</title>
-<style>
-body{background:#101217;color:#eef1f5;font:16px/1.5 system-ui;margin:0 auto;padding:3vh 5vw;max-width:1100px}
-nav{display:flex;justify-content:space-between}a{color:#72e5bd}h1{font-size:clamp(23px,4vw,38px);margin:3vh 0 1vh;letter-spacing:-.035em}
-video{width:100%;max-height:70vh;display:block;background:#090b0e;border-radius:10px}p{color:#bbc3d0}
-</style>
-<nav><a href="./">← Explore the trace</a><a href="https://github.com/atharv2285/Fork">GitHub ↗</a></nav>
-<h1>How did one $5,000 invoice move $10,000?</h1>
-<video controls playsinline preload="metadata" poster="debugger.png" src="demo.mp4" aria-label="Captioned recording of the Fork debugger"></video>
-<p>The simulated bank commits a payment before the agent sees a timeout. A blind retry sends another $5,000. Replaying both attempts with the same idempotency key leaves a single transfer. Fork exports the failure as a pytest regression test.</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fork · Debugging a duplicate payment</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #0d0f11;
+        color: #f0f2f3;
+        font: 16px/1.5 system-ui;
+        margin: 0;
+      }
+      main,
+      nav {
+        width: min(1120px, 92vw);
+        margin: auto;
+      }
+      header {
+        background: #141618;
+        border-bottom: 1px solid #2b2e31;
+      }
+      nav,
+      a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      nav {
+        height: 62px;
+        justify-content: space-between;
+      }
+      a {
+        font-size: 14px;
+        color: #d8dfdf;
+        text-decoration: none;
+      }
+      a:hover {
+        color: #77ebc0;
+      }
+      svg {
+        width: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+      }
+      h1 {
+        font-size: clamp(25px, 3.6vw, 42px);
+        margin: 4vh 0 10px;
+        letter-spacing: -0.035em;
+        line-height: 1.15;
+        text-wrap: balance;
+      }
+      video {
+        width: 100%;
+        max-height: 65vh;
+        display: block;
+        background: #090b0e;
+        border-radius: 12px;
+        border: 1px solid #34383e;
+      }
+      p {
+        color: #b5bcc1;
+        max-width: 70ch;
+        margin: 0 0 3vh;
+      }
+      main a {
+        color: #77ebc0;
+        margin: 20px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="./"
+          ><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" /></svg>Fork
+          · Trace replay</a
+        ><a href="https://github.com/atharv2285/Fork"
+          >GitHub
+          <svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14" /></svg
+        ></a>
+      </nav>
+    </header>
+    <main>
+      <h1>How did one $5,000 invoice move $10,000?</h1>
+      <p>
+        Watch the agent retry a payment after a timeout, then see how a shared
+        idempotency key prevents a duplicate transfer in the simulator.
+      </p>
+      <video
+        controls
+        playsinline
+        preload="metadata"
+        poster="debugger.png"
+        src="demo.mp4"
+        aria-label="Captioned recording of the Fork debugger"
+      ></video>
+      <a href="./"
+        >Explore the trace
+        <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+      ></a>
+    </main>
+  </body>
 </html>

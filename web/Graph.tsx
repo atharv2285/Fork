@@ -1,5 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Layers,
+  ChevronDown,
+  ChevronUp,
+  Receipt,
+  ShieldCheck,
   AlertTriangle,
   ArrowDownRight,
   Check,
@@ -15,13 +20,14 @@ import {
 import { Run, frame, labels, total, fmt } from "./model";
 
 type Props = {
+  compact?: boolean;
   root: Run;
   child?: Run;
   current: Run;
   seq: number;
   select: (r: Run, s: number) => void;
 };
-export function Graph({ root, child, current, seq, select }: Props) {
+export function Graph({ compact, root, child, current, seq, select }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, move] = useState([0, 0]);
@@ -45,22 +51,32 @@ export function Graph({ root, child, current, seq, select }: Props) {
   const split = child
     ? root.checkpoints.indexOf(child.parent_checkpoint!)
     : root.checkpoints.length - 1;
+  const [expanded, expand] = useState(false);
+  const fold = compact && !expanded && split >= 4;
+  const branchRow = split - (fold ? 2 : 0);
   const rows =
-    split +
+    branchRow +
     Math.max(
       root.checkpoints.length - 1 - split,
       (child?.checkpoints.length || 1) - 1,
     ) +
     1;
-  const height = rows * 74 + 112;
-  const width = child ? 586 : 294;
+  const narrow = compact && size[0] < 510;
+  const stride = narrow ? 88 : 74;
+  const laneX = narrow ? 112 : 149;
+  const height = rows * stride + (compact ? 104 : 112);
+  const width = child ? (narrow ? 436 : 586) : 294;
   const scale =
     Math.max(
       0.51,
-      Math.min(1.18, (size[0] - 32) / width, (size[1] - 42) / height),
+      Math.min(
+        compact ? 1.36 : 1.18,
+        (size[0] - (compact ? 24 : 32)) / width,
+        (size[1] - (compact ? 54 : 42)) / height,
+      ),
     ) * zoom;
   const left = size[0] / 2 + pan[0],
-    top = (size[1] - height * scale) / 2 + pan[1];
+    top = (size[1] - height * scale) / 2 + pan[1] - (compact ? 18 : 0);
   const nodes: React.ReactNode[] = [];
   const lines: React.ReactNode[] = [];
   function add(
@@ -87,9 +103,13 @@ export function Graph({ root, child, current, seq, select }: Props) {
       : err
         ? AlertTriangle
         : !c
-          ? MessageSquare
+          ? compact
+            ? Receipt
+            : MessageSquare
           : c.name === "request_confirmation"
-            ? Check
+            ? compact
+              ? ShieldCheck
+              : Check
             : Terminal;
     const title = end
       ? good
@@ -111,6 +131,8 @@ export function Graph({ root, child, current, seq, select }: Props) {
             : c?.result.status
               ? String(c.result.status)
               : "Completed";
+    const folded = fold && r === root && i === 3;
+    const CaptionIcon = folded ? Layers : Icon;
     if (y)
       lines.push(
         <path
@@ -118,11 +140,11 @@ export function Graph({ root, child, current, seq, select }: Props) {
           className={color}
           d={
             fromX === x
-              ? "M" + x + " " + (y - 74 + 24) + "v28"
+              ? "M" + x + " " + (y - stride + 24) + "v" + (stride - 48)
               : "M" +
                 fromX +
                 " " +
-                (y - 74 + 24) +
+                (y - stride + 24) +
                 " C" +
                 fromX +
                 " " +
@@ -141,18 +163,39 @@ export function Graph({ root, child, current, seq, select }: Props) {
     nodes.push(
       <button
         key={key}
-        style={{ left: x - 132, top: y - 26 }}
-        className={"node " + hue + (active ? " chosen" : "")}
-        onClick={() => select(r, sid)}
+        style={{
+          left: x - (narrow && x ? 104 : 132),
+          width: narrow && x ? 208 : 264,
+          top: y - 26,
+        }}
+        className={
+          "node " +
+          (narrow && x ? "slim " : "") +
+          hue +
+          (active ? " chosen" : "") +
+          (end ? " outcome" : "") +
+          (folded ? " folded" : "")
+        }
+        onClick={() => (folded ? expand(true) : select(r, sid))}
       >
         <i>
-          <Icon size={17} />
+          <CaptionIcon size={17} />
         </i>
         <span>
-          <strong>{title}</strong>
-          <small>{sub}</small>
+          <strong>
+            {folded ? "3 preparation calls" : compact && end ? sub : title}
+          </strong>
+          <small>
+            {folded
+              ? "Invoice, payee and preview"
+              : compact && end
+                ? title
+                : sub}
+          </small>
         </span>
-        {end ? (
+        {folded ? (
+          <ChevronDown />
+        ) : end ? (
           <ArrowDownRight size={15} />
         ) : c ? (
           <code>{c.ms}ms</code>
@@ -162,14 +205,17 @@ export function Graph({ root, child, current, seq, select }: Props) {
       </button>,
     );
   }
-  for (let i = 0; i <= split; i++) add(root, i, 0, i * 74, "base", 0);
+  for (let i = 0; i <= split; i++) {
+    if (fold && (i === 1 || i === 2)) continue;
+    add(root, i, 0, (fold && i ? i - 2 : i) * stride, "base", 0);
+  }
   function lane(r: Run, isChild: boolean) {
-    const x = child ? (isChild ? 149 : -149) : 0;
+    const x = child ? (isChild ? laneX : -laneX) : 0;
     const color = child ? (isChild ? "green" : "purple") : "base";
     const offset = isChild ? 0 : split;
     const gap = child ? 34 : 0;
     for (let j = offset + 1; j <= r.checkpoints.length; j++) {
-      const y = (split + j - offset) * 74 + gap;
+      const y = (branchRow + j - offset) * stride + gap;
       const start = j === offset + 1;
       if (start && child) {
         lines.push(
@@ -178,7 +224,7 @@ export function Graph({ root, child, current, seq, select }: Props) {
             className={color}
             d={
               "M0 " +
-              (split * 74 + 25) +
+              (branchRow * stride + 25) +
               "C0 " +
               (y - 48) +
               " " +
@@ -243,6 +289,19 @@ export function Graph({ root, child, current, seq, select }: Props) {
         </svg>
         {nodes}
       </div>
+      {compact && expanded && (
+        <button
+          className="collapse"
+          onClick={() => {
+            expand(false);
+            if (current === root && root.checkpoints.slice(1, 4).includes(seq))
+              select(root, root.checkpoints[4]);
+          }}
+        >
+          <ChevronUp />
+          Collapse calls
+        </button>
+      )}
       <div className="zoom">
         <button
           title="Zoom out"

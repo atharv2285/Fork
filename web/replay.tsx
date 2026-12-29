@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Github,
+  Film,
+  ChevronDown,
+  ArrowUpRight,
   Play,
   Pause,
   RotateCcw,
@@ -17,9 +21,16 @@ import { Inspector } from "./Inspector";
 const records: Run[][] = JSON.parse(
   document.getElementById("records")!.textContent!,
 );
+const chapters = [
+  "One invoice, one payment",
+  "A timeout hides a successful payment",
+  "Verify before retrying",
+  "A stale lookup brings the bug back",
+  "Reuse the same payment key",
+];
 const guides = [
   "A customer approves one $5,000 payment. Follow the tool calls down to the amber node.",
-  "The ledger changed. The client only saw a timeout, so it retried and reported success.",
+  "The agent retries after a timeout. The bank has already sent $5,000, so the retry pays the invoice twice.",
   "Checking status avoids a second dispatch when the first posting is visible.",
   "Now the status index is stale. The same check returns zero and the client pays twice.",
   "Start earlier. The provider receives the same key on both calls and returns the original receipt.",
@@ -29,6 +40,7 @@ function Replay() {
   const [scenario, setScenario] = useState(0);
   const [branch, setBranch] = useState(1);
   const [idx, setIndex] = useState(0);
+  const [manual, setManual] = useState(false);
   const [playing, play] = useState(false);
   const [paused, pause] = useState(false);
   const [pane, switchPane] = useState("Graph");
@@ -38,6 +50,7 @@ function Replay() {
     child = runs[branch],
     active = runs[idx];
   function go(n: number) {
+    setManual(false);
     pause(false);
     const s = n >= 3 ? 1 : 0,
       b = n === 4 ? 2 : 1,
@@ -67,6 +80,7 @@ function Replay() {
   function select(r: Run, id: number) {
     play(false);
     pause(false);
+    setManual(true);
     setIndex(runs.indexOf(r));
     setEvent(id);
   }
@@ -89,7 +103,7 @@ function Replay() {
     active.checkpoints[0];
   const state = frame(active, at).state;
   return (
-    <>
+    <div className="replay">
       <header>
         <div className="brand">
           <img
@@ -100,24 +114,18 @@ function Replay() {
           />
           Fork
         </div>
-        <strong className="replayTitle">Trace replay</strong>
-        <a href="https://fork-agent-debugger.vercel.app/watch.html">Watch demo</a>
-        <a href="https://github.com/atharv2285/Fork">GitHub</a>
-        <span className="push mode">
-          <i />
-          Recorded · Scripted
-        </span>
-        <button
-          className="primary"
-          onClick={() => {
-            if (!playing && !paused) go(0);
-            pause(playing);
-            play(!playing);
-          }}
-        >
-          {playing ? <Pause /> : <Play />}
-          {playing ? "Pause" : paused ? "Resume" : "Play tour"}
-        </button>
+        <span className="replayTitle">Agent trace debugger</span>
+        <nav className="push">
+          <a href="https://fork-agent-debugger.vercel.app/watch.html">
+            <Film />
+            Watch demo
+          </a>
+          <a href="https://github.com/atharv2285/Fork">
+            <Github />
+            GitHub
+            <ArrowUpRight />
+          </a>
+        </nav>
       </header>
       <div className="mobile">
         {["Runs", "Graph", "Inspect"].map((x) => (
@@ -133,32 +141,38 @@ function Replay() {
       <main className={"work show" + pane}>
         <aside className="side">
           <div className="sidebody">
-            <div className="eyebrow">Recorded scenario</div>
-            <select
-              style={{ marginTop: 10 }}
-              value={scenario}
-              onChange={(e) => {
-                play(false);
-                go(+e.target.value ? 3 : 1);
-              }}
-            >
-              {records.map(([r], i) => (
-                <option value={i} key={i}>
-                  {r.scenario.title}
-                </option>
-              ))}
-            </select>
+            <div className="scenario">
+              <h1>{root.scenario.title}</h1>
+              <ChevronDown />
+              <select
+                aria-label="Choose scenario"
+                value={scenario}
+                onChange={(e) => {
+                  play(false);
+                  go(+e.target.value ? 3 : 1);
+                }}
+              >
+                {records.map(([r], i) => (
+                  <option value={i} key={i}>
+                    {r.scenario.title}
+                  </option>
+                ))}
+              </select>
+            </div>
             <p>{root.scenario.request}</p>
             <div className="tags">
               <span>Banking</span>
-              <span>Scripted agent</span>
+              <span>Scripted replay</span>
             </div>
           </div>
           <section>
-            <div className="eyebrow">Recorded runs</div>
+            <div className="eyebrow">
+              Recorded runs <span>{runs.length}</span>
+            </div>
             {runs.map((r, i) => (
               <button
                 key={r.id}
+                aria-pressed={i === idx}
                 className={"branch " + (i === idx ? "on" : "")}
                 onClick={() => choose(i)}
               >
@@ -175,11 +189,13 @@ function Replay() {
               </button>
             ))}
           </section>
-          <section>
-            <div className="eyebrow">Source</div>
+          <section className="source">
             <p>
-              Captured from the local simulator. Select any node to inspect its
-              actual state. Run the Python app to create new branches.
+              Explore recorded simulator runs here.{" "}
+              <a href="https://github.com/atharv2285/Fork#run-locally">
+                Run Fork locally
+              </a>{" "}
+              to create branches.
             </p>
             <button className="outline" onClick={download}>
               <FileJson />
@@ -195,51 +211,85 @@ function Replay() {
             <strong className="green">{money(state.account!.balance)}</strong>
           </div>
           <Graph
+            compact
             root={root}
             child={child}
             current={active}
             seq={event}
-            select={select}
+            select={(r, id) => {
+              select(r, id);
+              if (window.matchMedia("(max-width: 900px)").matches)
+                switchPane("Inspect");
+            }}
           />
-          <div className="timeline">
-            <div className="line">
-              <button
-                title="Restart"
-                onClick={() => {
-                  play(false);
-                  go(0);
-                }}
-              >
-                <RotateCcw />
-              </button>
-              {guides.map((g, i) => (
-                <button
-                  key={i}
-                  className={i === stage ? "primary" : ""}
-                  onClick={() => {
-                    play(false);
-                    go(i);
-                  }}
-                >
-                  {i + 1}
-                </button>
-              ))}
-              <button
-                className="push"
-                onClick={() => {
-                  play(false);
-                  go((stage + 1) % 5);
-                }}
-              >
-                Next <ChevronRight />
-              </button>
-            </div>
-            <p style={{ margin: "6px 8px" }}>{guides[stage]}</p>
-          </div>
         </div>
         <Inspector key={active.id + event} r={active} seq={event} />
       </main>
-    </>
+      <footer className="tour">
+        <button
+          className="primary"
+          onClick={() => {
+            if (!playing && !paused) go(0);
+            pause(playing);
+            play(!playing);
+          }}
+        >
+          {playing ? <Pause /> : <Play />}
+          {playing ? "Pause" : paused ? "Resume" : "Play tour"}
+        </button>
+        <div className="narration" aria-live="polite">
+          <strong>
+            {manual
+              ? (idx ? labels[active.config.policy] : "Baseline") +
+                " · " +
+                total(active.state)
+              : chapters[stage]}
+          </strong>
+          <p>
+            {manual
+              ? (active.grade.passed
+                  ? "All checks passed."
+                  : active.grade.failed.length + " checks failed.") +
+                " Select a call to inspect its result or play the guided tour."
+              : guides[stage]}
+          </p>
+        </div>
+        <div className="line">
+          <button
+            title="Restart"
+            onClick={() => {
+              play(false);
+              go(0);
+            }}
+          >
+            <RotateCcw />
+          </button>
+          {guides.map((g, i) => (
+            <button
+              key={i}
+              title={g}
+              aria-current={!manual && i === stage ? "step" : undefined}
+              className={!manual && i === stage ? "primary" : ""}
+              onClick={() => {
+                play(false);
+                go(i);
+              }}
+            >
+              {i + 1}
+            </button>
+          ))}
+          <button
+            className="push"
+            onClick={() => {
+              play(false);
+              go(manual ? 0 : (stage + 1) % 5);
+            }}
+          >
+            Next <ChevronRight />
+          </button>
+        </div>
+      </footer>
+    </div>
   );
 }
 createRoot(document.getElementById("root")!).render(<Replay />);

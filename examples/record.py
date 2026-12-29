@@ -37,9 +37,13 @@ bundle = subprocess.check_output(
 data = json.dumps(sets, separators=(",", ":")).replace("<", r"\u003c")
 icon = base64.b64encode((static / "mark.svg").read_bytes()).decode()
 css = (static / "app.css").read_text()
+font = base64.b64encode((root / "web/geist.woff2").read_bytes()).decode()
+css += (root / "web/replay.css").read_text().replace("geist.woff2", "data:font/woff2;base64," + font)
+license_text = (root / "web/geist-LICENSE.txt").read_text()
 out = root / "docs/Fork-Replay.html"
 out.write_text(f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fork · Recorded investigation</title><link rel="icon" href="data:image/svg+xml;base64,{icon}">
+<title>Fork · Agent trace debugger</title><link rel="icon" href="data:image/svg+xml;base64,{icon}">
+<!-- {license_text} -->
 <style>{css}</style></head><body><div id="root"></div><script type="application/json" id="records">{data}</script><script>{bundle}</script></body></html>""")
 print(out)

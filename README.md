@@ -6,7 +6,7 @@ A payment API times out. The agent retries and reports success. **One $5,000 inv
 
 Fork lets you inspect what the agent saw alongside what changed in the simulator. Restore a checkpoint, change the retry policy, compare the resulting ledgers and export the failure as a pytest regression test.
 
-[![Fork showing the failed retry and a verified payment side by side](docs/demo/debugger.png)](https://fork-agent-debugger.vercel.app/watch.html)
+[![Fork showing the failed retry and a verified payment side by side](docs/replay.png)](https://fork-agent-debugger.vercel.app/)
 
 ## Follow the failure
 
