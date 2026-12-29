@@ -22,3 +22,8 @@ coverage/
 *.zip
 playwright-report/
 test-results/
+# Generated frontend and standalone recordings
+/forklab/static/app.js
+/forklab/static/app.css
+/docs/Fork-Replay.html
+/docs/media/
